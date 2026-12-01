@@ -50,11 +50,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Download sources
-        working-directory: source
-        run: make -j2 download
-
-      - name: Build firmware (auto fallback on image overflow)
+      - name: Build firmware (auto download + auto fallback)
         working-directory: source
         run: |
           set +e
@@ -65,6 +61,9 @@ jobs:
             cp "$GITHUB_WORKSPACE/$cfg" .config
             make defconfig
             grep -E 'CONFIG_TARGET_ramips_mt7620_DEVICE_lenovo_newifi-y1|CONFIG_PACKAGE_fwxd' .config || true
+            # Download only what this config needs, keep going past individual bad links.
+            make -j1 download -k 2>&1 | tail -40
+            echo "=== download done, building ==="
             make -j2
             rc=$?
             echo "make rc=$rc ; image: $([ -s "$IMG" ] && echo yes || echo no)"
